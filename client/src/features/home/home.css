@@ -1,0 +1,601 @@
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: clamp(1rem, 2.5vh, 1.75rem) clamp(1rem, 3vw, 3rem);
+  align-items: center;
+  min-height: calc(100svh - var(--top));
+  padding: clamp(0.5rem, 2vh, 1.5rem) var(--gutter) clamp(1.25rem, 3vh, 2rem);
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--orange);
+
+  > :not(.holes) {
+    position: relative;
+  }
+
+  > .holes {
+    z-index: -1;
+  }
+}
+
+.pitch {
+  h1 {
+    font-size: clamp(min(2.75rem, 13vw), 1rem + 4.9vw, 6rem);
+    font-weight: 850;
+    font-stretch: 112%;
+    line-height: 0.94;
+    letter-spacing: -0.03em;
+  }
+
+  p {
+    max-width: 32rem;
+    margin-top: 1.25rem;
+    font-size: clamp(1.0625rem, 0.9rem + 0.5vw, 1.3125rem);
+    line-height: 1.4;
+  }
+}
+
+.disc {
+  grid-area: 1 / 2;
+  justify-self: center;
+  width: min(100%, 48svh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  container-type: inline-size;
+}
+
+.seam,
+.you,
+.spot {
+  position: absolute;
+  left: calc(50% + var(--x, 0) * 50%);
+  top: calc(50% + var(--y, 0) * 50%);
+  translate: -50% -50%;
+}
+
+.seam {
+  padding: 0 0.35em;
+  background: var(--orange);
+  font: 600 0.75rem/1.1 var(--display);
+  white-space: nowrap;
+}
+
+.you {
+  display: grid;
+  place-items: center;
+  width: clamp(1.9rem, 11cqi, 2.5rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--orange);
+  box-shadow: inset 0 0 0 2px var(--ink);
+  font: 800 0.75rem/1 var(--display);
+}
+
+.spot {
+  display: grid;
+  place-items: center;
+  width: min(8cqi, max(1.9rem, 5.6cqi));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff8e4;
+  box-shadow: 0 0 0 2px var(--ink);
+  animation: arrive 0.5s calc(0.6s + var(--i) * 70ms) both cubic-bezier(0.3, 1.6, 0.5, 1);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -0.3rem;
+    border-radius: 50%;
+  }
+
+  .glyph {
+    width: 66%;
+    height: 66%;
+  }
+
+  span {
+    position: absolute;
+    z-index: 1;
+    left: calc(100% + 0.4rem);
+    width: max-content;
+    max-width: 14rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 4px;
+    background: #fff8e4;
+    box-shadow: 0 0 0 2px var(--ink);
+    font-size: 0.9375rem;
+    line-height: 1.25;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &[data-side="left"] span {
+    left: auto;
+    right: calc(100% + 0.4rem);
+  }
+
+  &:is(:hover, :focus-visible) {
+    z-index: 2;
+
+    span {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+}
+
+@container (width < 20rem) {
+  .seam:first-child {
+    display: none;
+  }
+}
+
+@keyframes arrive {
+  from {
+    scale: 0;
+  }
+}
+
+.bulletin {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1rem clamp(1rem, 3vw, 2.5rem);
+  align-items: center;
+  padding: 1rem clamp(1rem, 2vw, 1.75rem);
+}
+
+.bulletin-clock {
+  display: grid;
+  gap: 0.15rem;
+  justify-items: start;
+  min-height: 2.6rem;
+  max-width: 14rem;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+
+  .dots {
+    margin-bottom: 0.45rem;
+    font-size: 2.6rem;
+  }
+}
+
+/* The height is fixed and the last line fades: nothing moves when the news arrives, and the cut shows there is more. */
+.bulletin-text {
+  height: 9.8em;
+  padding-bottom: 1.4em;
+  mask-image: linear-gradient(#000 calc(100% - 1.8em), transparent);
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(27 32 22 / 0.4) transparent;
+  font-size: clamp(1.0625rem, 0.95rem + 0.25vw, 1.1875rem);
+  line-height: 1.4;
+
+  span {
+    box-decoration-break: clone;
+    padding-block: 0.08em;
+    transition: background 0.15s;
+  }
+
+  /* The fade would hide a ring around the text itself. */
+  .bulletin:has(&:focus-visible) {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  .spoken {
+    color: var(--lcd);
+    background: var(--lcd-ink);
+  }
+}
+
+.bulletin-key {
+  min-height: 4.5rem;
+  min-width: 11.5rem;
+  font-size: 1.125rem;
+}
+
+.presets {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+
+  .key {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1rem;
+    height: 100%;
+    min-height: 4rem;
+    text-align: left;
+  }
+
+  .dots {
+    font-size: 1.7rem;
+  }
+}
+
+.weather,
+.nearby {
+  padding: clamp(2.5rem, 6vw, 5rem) var(--gutter) 0;
+}
+
+.weather h2,
+.nearby header {
+  margin-bottom: 1.25rem;
+}
+
+/* Keeps the page below from jumping when the forecast arrives */
+.weather > [role="status"] {
+  align-content: start;
+  min-height: 30rem;
+}
+
+.warning {
+  margin-bottom: 0.75rem;
+  border-radius: 6px;
+  color: var(--panel);
+  background: var(--ink);
+
+  summary {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 1rem;
+    align-items: baseline;
+    padding: 0.9rem 1.25rem 0.9rem 3.05rem;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: 1.25rem;
+      top: 1.2rem;
+      width: 0.8rem;
+      height: 0.8rem;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 0 4px rgb(255 79 0 / 0.3);
+    }
+
+    &::after {
+      content: "Read more";
+      margin-left: auto;
+      font-weight: 650;
+      text-decoration: underline;
+    }
+  }
+
+  &[open] summary::after {
+    content: "Close";
+  }
+
+  strong {
+    font: 750 1.125rem/1.2 var(--display);
+  }
+
+  p {
+    max-width: 65ch;
+    padding: 0 1.25rem 1.1rem 3.05rem;
+    white-space: pre-line;
+  }
+}
+
+.tuner {
+  display: grid;
+  grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr);
+  gap: clamp(1.25rem, 4vw, 3.5rem);
+  padding: clamp(1rem, 2.5vw, 2rem);
+}
+
+.tuner-now {
+  > p:first-child::first-letter,
+  .tuner-sky::first-letter {
+    text-transform: uppercase;
+  }
+
+  > .dots {
+    margin-block: 0.75rem;
+    font-size: clamp(4rem, 8vw, 6rem);
+  }
+
+  .tuner-sky {
+    min-height: 1.5em;
+    font-weight: 650;
+    font-size: 1.1875rem;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.1rem 1rem;
+    margin-top: 0.75rem;
+  }
+
+  dd {
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tuner-plots {
+  position: relative;
+  container-type: inline-size;
+
+  /* Above the slider, so the needle slides behind the words */
+  p {
+    position: relative;
+    z-index: 1;
+    width: fit-content;
+    margin-bottom: 0.4rem;
+    padding-right: 0.5rem;
+    background: var(--lcd);
+    font-size: 0.9375rem;
+    pointer-events: none;
+  }
+
+  .plot {
+    width: 100%;
+    height: auto;
+    stroke-width: 7.4;
+  }
+
+  .plot + p {
+    margin-top: 1rem;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: none;
+    cursor: ew-resize;
+    appearance: none;
+  }
+}
+
+.tuner-plots input::-webkit-slider-runnable-track {
+  height: 100%;
+}
+
+/* The thumb is as wide as one hour, so its line always stands on a column of dots. */
+.tuner-plots input::-webkit-slider-thumb {
+  appearance: none;
+  width: calc(100cqi / var(--hours));
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--ink), var(--orange) 1px calc(100% - 1px), var(--ink)) center / 5px 100% no-repeat;
+}
+
+.tuner-plots input::-moz-range-thumb {
+  width: calc(100cqi / var(--hours));
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--ink), var(--orange) 1px calc(100% - 1px), var(--ink)) center / 5px 100% no-repeat;
+}
+
+.tuner-scale {
+  position: relative;
+  height: 1.6rem;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+
+  span {
+    position: absolute;
+    left: calc((var(--i) + 0.5) / var(--hours) * 100%);
+    padding-left: 0.35rem;
+    border-left: 1.5px solid;
+    line-height: 1;
+    white-space: nowrap;
+  }
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  margin-top: 1rem;
+
+  li {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    gap: 0.1rem;
+    padding: 0.4rem 0.75rem;
+    border-left: 1.5px solid var(--line);
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+
+  strong {
+    font: 750 1rem/1.3 var(--display);
+  }
+
+  span:first-of-type {
+    font-size: 1.25rem;
+    font-weight: 650;
+  }
+
+  i {
+    font-style: normal;
+    font-weight: 400;
+  }
+}
+
+.nearby header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.trio h2 {
+  font-size: clamp(1.5rem, 1.2rem + 0.6vw, 1.75rem);
+}
+
+.trio {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: clamp(2.5rem, 6vw, 5rem) var(--gutter);
+
+  section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+    padding-inline: clamp(1rem, 2.5vw, 2.5rem);
+    border-left: 1.5px solid var(--line);
+  }
+
+  section:first-child {
+    padding-left: 0;
+    border: 0;
+  }
+
+  .key {
+    margin-top: auto;
+  }
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1.75rem clamp(1.5rem, 4vw, 4rem);
+  padding: 0 var(--gutter) clamp(3rem, 7vw, 6rem);
+
+  h2 {
+    grid-column: 1 / -1;
+  }
+
+  h3 {
+    margin-bottom: 0.5rem;
+    font-size: 1.25rem;
+    line-height: 1.15;
+  }
+
+  p {
+    max-width: 34rem;
+  }
+}
+
+.needs,
+.trio .search {
+  width: 100%;
+}
+
+.needs {
+  li {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding-block: 0.55rem;
+    border-bottom: 1.5px solid var(--line);
+  }
+
+  strong,
+  span {
+    white-space: nowrap;
+  }
+
+  span {
+    margin-left: auto;
+    font-weight: 650;
+  }
+}
+
+@media (max-width: 78rem) {
+  .presets .key {
+    grid-template-columns: auto;
+    gap: 0.5rem;
+    justify-content: start;
+    min-height: 4.65rem;
+  }
+}
+
+@media (max-width: 56rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    padding-top: 0.75rem;
+  }
+
+  .disc {
+    grid-area: auto;
+    width: min(100%, 30rem);
+  }
+
+  .spot span {
+    inset: calc(100% + 0.5rem) auto auto 50%;
+    translate: -50% 0;
+    max-width: 8.5rem;
+  }
+
+  .spot[data-side="left"] span {
+    inset: calc(100% + 0.5rem) -0.5rem auto auto;
+    translate: none;
+  }
+
+  .bulletin {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bulletin-clock {
+    grid-template-columns: auto 1fr;
+    gap: 0 1rem;
+    align-items: center;
+    max-width: none;
+
+    .dots {
+      grid-row: span 2;
+      margin: 0;
+    }
+
+    [role="status"] {
+      grid-column: 1 / -1;
+      order: 1;
+    }
+  }
+
+  .bulletin-text {
+    height: 7.2em;
+  }
+
+  .presets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tuner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tuner-scale span:nth-child(even) {
+    display: none;
+  }
+
+  .days {
+    grid-template-columns: minmax(0, 1fr);
+
+    li {
+      grid-template: auto / 3.5rem 4.6rem 1fr auto;
+      gap: 0.5rem;
+      align-items: baseline;
+      padding: 0.55rem 0;
+      border: 0;
+      border-bottom: 1.5px solid var(--line);
+    }
+  }
+
+  .trio {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+
+    section {
+      padding: 0;
+      border: 0;
+    }
+  }
+}

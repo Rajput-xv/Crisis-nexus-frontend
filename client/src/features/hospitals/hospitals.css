@@ -1,0 +1,58 @@
+.finder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: end;
+  width: 100%;
+
+  .search {
+    flex: 0 1 26rem;
+  }
+}
+
+.hospitals li {
+  border-top: 1.5px solid var(--line);
+
+  &.chosen {
+    margin-inline: -0.75rem;
+    padding: 0 0.75rem 1rem;
+    border-radius: 6px;
+    border-color: transparent;
+    background: #f7f8f4;
+    box-shadow: 0 0 0 1.5px var(--ink);
+
+    + li {
+      border-color: transparent;
+    }
+  }
+}
+
+.hospital {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 1rem;
+  width: 100%;
+  padding: 0.85rem 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+
+  strong {
+    font: 750 1.125rem/1.25 var(--display);
+  }
+
+  small {
+    color: var(--soft);
+    font-size: 0.9375rem;
+  }
+
+  span {
+    font-weight: 650;
+  }
+
+  &:hover strong {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+}

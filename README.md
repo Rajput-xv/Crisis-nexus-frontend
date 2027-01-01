@@ -1,163 +1,75 @@
 # Crisis Nexus
 
-## A Central Hub for Disaster Awareness and Management
+Incident reports from people nearby, official weather warnings, the closest hospitals, relief supplies and training events, in one place. The home page reads the situation out loud.
 
-Crisis Nexus is a comprehensive disaster management platform designed to enhance community resilience and coordinate relief efforts in disaster-prone areas. The platform serves as a centralized solution for disaster preparedness, response, and recovery operations.
+The interface is built like an emergency radio. The speaker grille on the home page is a live map: you are in the middle, each marked ring is ten times farther away, and every lit hole is an open incident.
 
-## Table of Contents
-- [Project Overview](#project-overview)
-- [Core Features](#core-features)
-- [Technology Stack](#technology-stack)
-- [Installation](#installation)
-- [Environment Configuration](#environment-configuration)
-- [Usage](#usage)
-- [Contributing](#contributing)
-- [License](#license)
+## Run it
 
-## Project Overview
+Needs Node 22.22 or newer and the Crisis Nexus API running.
 
-Crisis Nexus is a React-based web application that provides essential disaster management tools for communities, relief organizations, and emergency responders. The platform integrates real-time data, mapping services, and resource management to ensure effective disaster response coordination.
-
-## Core Features
-
-### Incident Management
-- Real-time incident reporting with location-based mapping
-- Interactive incident visualization using Leaflet maps
-- Incident status tracking and management
-- Urgency level classification (High, Medium, Low)
-
-### Hospital Finder
-- Location-based hospital discovery
-- Real-time route calculation and directions
-- City-based hospital search functionality
-- Interactive hospital mapping with detailed information
-
-### Resource Management
-- Community resource inventory tracking
-- Donation management system (money and resources)
-- Resource status monitoring (In Stock, Low, Out of Stock)
-- Donor contribution tracking
-
-### Event Coordination
-- Workshop and seminar management
-- Event registration system
-- Capacity tracking and progress monitoring
-- Location-based event discovery
-
-### Weather Integration
-- Real-time weather information
-- Location-based weather forecasting
-- Weather data visualization
-
-### User Management
-- Role-based authentication system
-- Personal dashboard with statistics
-- User activity tracking and achievements
-- Secure login and registration
-
-## Technology Stack
-
-### Frontend
-- **React 18.3.1** - Component-based UI framework
-- **Material-UI (MUI)** - Modern React UI component library
-- **React Router DOM** - Client-side routing
-- **Styled Components** - CSS-in-JS styling solution
-- **Leaflet & React-Leaflet** - Interactive mapping
-- **Recharts** - Data visualization
-- **Axios** - HTTP client for API communication
-
-### Additional Libraries
-- **Bootstrap** - CSS framework for responsive design
-- **Date-fns** - Date utility library
-- **JSON Web Token** - Authentication token management
-
-### APIs and Services
-- **Google Places API** - Location and mapping services
-- **OpenWeatherMap API** - Weather data integration
-- **Custom REST API** - Backend service integration
-
-## Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/your-username/crisis-nexus-frontend.git
-   cd crisis-nexus-frontend
-   ```
-
-2. **Navigate to the client directory**
-   ```bash
-   cd client
-   ```
-
-3. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-## Environment Configuration
-
-Create a `.env` file in the `client` directory with the following variables:
-
-```env
-REACT_APP_API_URL=https://crisis-nexus-server.vercel.app/
-REACT_APP_GOOGLE_PLACES_API_KEY=your_google_places_api_key_here
-```
-
-### API Key Setup
-
-1. **Google Places API Key**:
-   - Visit the [Google Cloud Console](https://console.cloud.google.com/)
-   - Create a new project or select an existing one
-   - Enable the Places API and Geocoding API
-   - Create credentials and copy the API key
-   - Replace `your_google_places_api_key_here` with your actual API key
-
-## Usage
-
-### Development Mode
-
-To start the development server:
-
-```bash
+```sh
 cd client
-npm start
+npm install
+npm run dev      # http://localhost:3000
+npm test         # bulletin, distance and stock logic
+npm run build    # writes dist/
 ```
 
-The application will open at `http://localhost:3000` in your browser.
+Create `client/.env`:
 
-## Key Features Guide
+```sh
+REACT_APP_API_URL=http://localhost:4000
+```
 
-### For Community Members
-- **Report Incidents**: Use the incident reporting system to alert authorities about emergencies
-- **Find Hospitals**: Locate nearby hospitals with real-time directions
-- **Donate Resources**: Contribute money or physical resources to relief efforts
-- **Join Events**: Participate in community workshops and disaster preparedness events
+The API only accepts requests from port 3000 in development.
 
-### For Relief Organizations
-- **Monitor Incidents**: Track reported incidents on interactive maps
-- **Manage Resources**: Oversee resource inventory and distribution
-- **Coordinate Events**: Organize and manage community events
-- **View Analytics**: Access dashboard statistics and community insights
+## Where things are
 
-### For Emergency Responders
-- **Real-time Updates**: Access live incident reports and location data
-- **Resource Allocation**: Monitor available resources and distribution needs
-- **Route Planning**: Use integrated mapping for efficient response routes
+```
+client/src/
+  App.jsx          every route
+  pages.js         title, description and opening words of each public page
+  base.css         colours, type, keys, forms and page layout
+  components/      parts used by more than one page
+    Layout.jsx     header, footer and page frame
+    Dots.jsx       dot-matrix digits and icons
+    Holes.jsx      the animated speaker grille
+    Dial.jsx       the tuning scale that is the navigation
+    Map.jsx        map with markers, and the map used to pick a place
+    ui.jsx         fields, lamps, page heads, dialogs, loading and error states
+  context/         who is signed in, and where the visitor is
+  features/        one folder per area: pages, parts and styles together
+    home  incidents  hospitals  resources  events  account  admin
+  utils/           API client, formatting, distance and direction
+```
 
-## Contributing
+A new page is a file in `client/src/features/<area>/` and one line in `App.jsx`, plus one of these:
 
-We welcome contributions to improve Crisis Nexus. To contribute:
+- **Public page:** an entry in `pages.js`.
+- **Page that needs an account:** its address in the `rewrites` of `vercel.json`, which keeps it out of search results.
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+Without either, the address answers 404 when someone opens it directly.
 
-## License
+## Search and sharing
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+Search engines, AI assistants and link previews often read a page without running its code. `npm run build` therefore writes a plain HTML file for every page in `pages.js`, with its own title, description and text, and a `sitemap.xml` and `robots.txt` beside them. The app takes over once it has loaded.
 
----
+If the domain changes, update `SITE` in `src/pages.js` and the `og:image` address in `index.html`.
 
-**Crisis Nexus** - Building resilient communities through technology and collaboration.
+## Outside services
+
+| Service | Used for | Key |
+| --- | --- | --- |
+| OpenStreetMap | map tiles | none |
+| OSRM demo server | road route to a hospital, with a straight line if it fails | none |
+| BigDataCloud | name of the visitor’s own location | none |
+| Browser speech | reading the bulletin | none |
+
+Weather and hospitals come through the API, so their keys never reach the browser.
+
+## Deploy
+
+On Vercel the root directory is `client`. Set `REACT_APP_API_URL` to the API address and deploy. `vercel.json` holds the addresses, the caching and the security headers.
+
+Only variables that start with `REACT_APP_API_` reach the browser. Never put a secret in one.

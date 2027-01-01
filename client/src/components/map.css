@@ -1,0 +1,128 @@
+.map {
+  height: 100%;
+  background: var(--sunk);
+  font: inherit;
+
+  .leaflet-tile-pane {
+    filter: grayscale(1) brightness(0.93);
+  }
+
+  .leaflet-bar a {
+    color: var(--ink);
+    background: var(--panel);
+    border-color: var(--ink);
+  }
+
+  .leaflet-bar {
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .leaflet-control-attribution {
+    background: var(--panel);
+    font-size: 0.75rem;
+  }
+
+  .leaflet-control-attribution a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  a:focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* An outline would be cut off by the frame or hidden under the tiles. */
+  &:focus-visible::after {
+    content: "";
+    position: absolute;
+    z-index: 900;
+    inset: 0;
+    border: 4px solid var(--ink);
+    pointer-events: none;
+  }
+}
+
+.pin {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff8e4;
+  box-shadow: 0 0 0 2px var(--ink);
+
+  .glyph {
+    width: 62%;
+    height: 62%;
+  }
+
+  &.High {
+    background: var(--orange);
+  }
+
+  &.faded {
+    background: var(--sunk);
+  }
+
+  &.chosen {
+    color: #fff8e4;
+    background: var(--ink);
+    box-shadow:
+      0 0 0 3px #fff8e4,
+      0 0 0 5px var(--ink);
+  }
+
+  &.me {
+    background: var(--ink);
+    box-shadow:
+      0 0 0 4px #fff8e4,
+      0 0 0 6px var(--ink);
+  }
+}
+
+.route {
+  stroke: var(--ink);
+  stroke-width: 5;
+
+  &.guess {
+    stroke-width: 3;
+    stroke-dasharray: 2 9;
+  }
+}
+
+.aim {
+  position: relative;
+  isolation: isolate;
+  height: min(20rem, 45svh);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1.5px var(--ink);
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: 500;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+
+  &::before {
+    width: 2.75rem;
+    aspect-ratio: 1;
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+    background: rgb(255 79 0 / 0.25);
+  }
+
+  &::after {
+    width: 4.25rem;
+    height: 4.25rem;
+    background:
+      linear-gradient(var(--ink), var(--ink)) center / 3px 100% no-repeat,
+      linear-gradient(var(--ink), var(--ink)) center / 100% 3px no-repeat;
+    mask: radial-gradient(circle, #000 3px, transparent 4px 0.95rem, #000 1rem);
+  }
+}
