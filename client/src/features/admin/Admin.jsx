@@ -24,7 +24,7 @@ function SignIn({ expired, onToken }) {
   return (
     <form className="admin-sign-in" onSubmit={submit}>
       <h1>Team sign-in</h1>
-      <Field label="Username or email" name="username" autoComplete="username" required />
+      <Field label="Username or email" name="username" autoComplete="username" autoCapitalize="none" required />
       <Field label="Password" type="password" name="password" autoComplete="current-password" required />
       <Problem>{error ?? (expired && EXPIRED)}</Problem>
       <button className="key big" aria-disabled={busy}>

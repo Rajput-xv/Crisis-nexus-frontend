@@ -115,6 +115,9 @@ export function Login() {
           Create an account
         </Link>
       </p>
+      <p>
+        On the Crisis Nexus team? <Link to="/admin/dashboard">Use the team sign-in</Link>
+      </p>
     </Page>
   );
 }
