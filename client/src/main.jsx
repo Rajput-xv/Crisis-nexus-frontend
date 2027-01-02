@@ -9,6 +9,8 @@ import App, { router } from "./App";
 function start({ initialized }) {
   if (!initialized) return;
   stop();
+  // React takes ownership of titles and page-specific tags on the first render.
+  document.head.querySelectorAll("title, [data-page-meta]").forEach((tag) => tag.remove());
   createRoot(document.getElementById("root")).render(
     <StrictMode>
       <App />

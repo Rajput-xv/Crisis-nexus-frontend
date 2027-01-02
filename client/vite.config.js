@@ -1,25 +1,14 @@
 import { readFile, writeFile } from "node:fs/promises";
 import react from "@vitejs/plugin-react";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { PageMeta } from "./src/PageMeta.js";
 import { defineConfig } from "vite";
 import { HELPLINES, PAGES, QUESTIONS, SITE } from "./src/pages.js";
 
 const FIRST_FONTS = /(anybody-latin-standard|next-latin-wght)-normal/;
 
-const head = (path, { title, description }) => `<title>${title}</title>
-    <meta name="description" content="${description}" />
-    <link rel="canonical" href="${SITE}${path}" />
-    <meta property="og:title" content="${title}" />
-    <meta property="og:description" content="${description}" />
-    <meta property="og:url" content="${SITE}${path}" />`;
-
-const siteName = `<script type="application/ld+json">${JSON.stringify({
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: "Crisis Nexus",
-  url: `${SITE}/`,
-  description: PAGES["/"].description,
-  inLanguage: "en-IN",
-})}</script>`;
+const head = (path) => renderToStaticMarkup(createElement(PageMeta, { path }));
 
 const numbers = HELPLINES.map(
   ({ number, name, tel = number }) => `<li><a class="key plain" href="tel:${tel}">${number} ${name}</a></li>`,
@@ -34,9 +23,15 @@ const links = (here) =>
     .join("");
 
 // The same elements in the same places as the app draws them, so nothing moves when it takes over.
-function body(path, { heading, text, description }) {
+function body(path, { heading, text, description, sections }) {
   const top = '<header class="top"><a class="sr" href="/">Crisis Nexus</a></header>';
   const pitch = `<div><h1>${heading}</h1><p>${text.replace("112", '<a href="tel:112">112</a>')}</p></div>`;
+  if (sections) {
+    const content = sections.map(({ heading, text, to, label }) =>
+      `<section><h2>${heading}</h2><p>${text}</p><a href="${to}">${label}</a></section>`
+    ).join("");
+    return `${top}<main><header class="masthead">${pitch}</header><div class="page about">${content}</div></main>`;
+  }
   if (path !== "/") {
     return `${top}<main><header class="masthead">${pitch}</header><div class="page"><p>${description}</p>${links(path)}</div></main>`;
   }
@@ -75,8 +70,8 @@ function pagesAsHtml() {
         const code = files.find(({ isDynamicEntry, name }) => isDynamicEntry && name === details.chunk);
         const scripts = code ? [code.fileName, ...code.imports] : [];
         const tags = [
-          head(path, details),
-          path === "/" && siteName,
+          `<title>${details.title}</title>`,
+          head(path),
           ...fonts,
           ...scripts.map((name) => tag("modulepreload", `/${name}`)),
           scripts.some((name) => name.includes("/Map-")) && '<link rel="preconnect" href="https://tile.openstreetmap.org" />',
@@ -85,7 +80,7 @@ function pagesAsHtml() {
         return write(`${path.slice(1) || "index"}.html`, fill(tags, body(path, details)));
       };
       const hidden = fill(
-        ["<title>Crisis Nexus</title>", '<meta name="robots" content="noindex" />', ...fonts],
+        ["<title>Crisis Nexus</title>", head(null), ...fonts],
         '<p class="blank">Loading…</p>',
       );
       const places = Object.keys(PAGES).map((path) => `  <url><loc>${SITE}${path}</loc></url>`);

@@ -695,6 +695,23 @@ form > :is(.key, .keys) {
   padding: clamp(1.5rem, 4vw, 3.5rem) var(--gutter) clamp(3rem, 7vw, 6rem);
 }
 
+.about section {
+  max-width: 65ch;
+  display: grid;
+  gap: 0.75rem;
+  padding-block: 1.5rem;
+  border-top: 1.5px solid var(--line);
+
+  h2 {
+    font-size: 1.5rem;
+  }
+
+  a {
+    justify-self: start;
+    text-decoration: underline;
+  }
+}
+
 .rows > li {
   border-top: 1.5px solid var(--line);
 

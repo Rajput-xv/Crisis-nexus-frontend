@@ -34,19 +34,14 @@ export const Brand = () => (
 
 // Screen readers only notice a new page when the focus moves to it.
 export function Main({ className, children }) {
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const main = useRef();
-  const shown = useRef({ pathname, search });
+  const shown = useRef(pathname);
 
   useEffect(() => {
-    const last = shown.current;
-    shown.current = { pathname, search };
-    if (last.pathname !== pathname) main.current.focus({ preventScroll: true });
-    // An iPhone shares the canonical address instead of the one in the bar, so it has to keep up.
-    if (last.pathname !== pathname || last.search !== search) {
-      document.querySelector("link[rel=canonical]")?.setAttribute("href", window.location.href);
-    }
-  }, [pathname, search]);
+    if (shown.current !== pathname) main.current.focus({ preventScroll: true });
+    shown.current = pathname;
+  }, [pathname]);
 
   return (
     <main id="main" className={className} ref={main} tabIndex={-1}>
@@ -91,6 +86,7 @@ export default function Layout() {
           Reports here don’t reach the emergency services. In India, call <a href="tel:112">112</a>.
         </p>
         <p>Weather from OpenWeather, hospitals from Google Maps, map © OpenStreetMap contributors.</p>
+        <Link to="/about">About Crisis Nexus</Link>
         <Link to="/admin/dashboard">Team sign-in</Link>
       </footer>
       <ScrollRestoration />

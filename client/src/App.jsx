@@ -1,4 +1,6 @@
-import { Link, Navigate, createBrowserRouter, useRouteError } from "react-router";
+import { Link, Navigate, Outlet, createBrowserRouter, useLocation, useRouteError } from "react-router";
+import { PAGES } from "./pages";
+import { PageMeta } from "./PageMeta";
 import { RouterProvider } from "react-router/dom";
 import Layout from "./components/Layout";
 import { Masthead } from "./components/ui";
@@ -32,7 +34,35 @@ function Broken() {
   );
 }
 
-export const router = createBrowserRouter([
+function Site() {
+  const { pathname } = useLocation();
+  return (
+    <>
+      <PageMeta path={pathname} />
+      <Outlet />
+    </>
+  );
+}
+
+function About() {
+  const { heading, sections } = PAGES["/about"];
+  return (
+    <>
+      <Masthead title={heading} />
+      <div className="page about">
+        {sections.map(({ heading, text, to, label }) => (
+          <section key={to}>
+            <h2>{heading}</h2>
+            <p>{text}</p>
+            <Link to={to}>{label}</Link>
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}
+
+const routes = [
   {
     element: <Layout />,
     children: [
@@ -40,6 +70,7 @@ export const router = createBrowserRouter([
         errorElement: <Broken />,
         children: [
           { index: true, element: <Home /> },
+          { path: "about", element: <About /> },
           { path: "incidents", lazy: page(() => import("./features/incidents/Incidents")) },
           { path: "report", lazy: page(() => import("./features/incidents/Report")) },
           { path: "hospital", element: <Navigate to="/hospitals" replace /> },
@@ -70,7 +101,9 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/admin/dashboard" replace /> },
     ],
   },
-]);
+];
+
+export const router = createBrowserRouter([{ element: <Site />, children: routes }]);
 
 export default function App() {
   return (

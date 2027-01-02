@@ -37,6 +37,32 @@ export const QUESTIONS = [
 // The public pages. The build writes an HTML file for each, and everything else stays out of search results.
 // `chunk` and `data` are the code and the answer that page needs first, so the browser can fetch them straight away.
 export const PAGES = {
+  "/about": {
+    heading: "About Crisis Nexus",
+    text: "Crisis Nexus helps people in India share local incident reports, find hospitals and see what relief teams need.",
+    title: "About Crisis Nexus · Community reporting in India",
+    description: "Learn how Crisis Nexus handles community reports, what an unconfirmed report means and how to search for hospitals without sharing your location.",
+    sections: [
+      {
+        heading: "Who sees a report?",
+        text: "Anyone can submit a report without signing in. People browsing the incident map can see the location and description. Leave out private details such as names and phone numbers.",
+        to: "/report",
+        label: "Report an incident",
+      },
+      {
+        heading: "What does “Unconfirmed” mean?",
+        text: "The Crisis Nexus team has yet to check the report. Look at the time and status before sharing it. A report on this site does not dispatch emergency services.",
+        to: "/incidents",
+        label: "Check incident reports",
+      },
+      {
+        heading: "Can I search without sharing my location?",
+        text: "Yes. Enter a city on the hospitals page to search Google Maps listings around the city centre. If you share your location, you can also see distances from where you are.",
+        to: "/hospitals",
+        label: "Find a hospital",
+      },
+    ],
+  },
   "/": {
     data: "/api/incidents",
     heading: "Hear what’s happening around you",
