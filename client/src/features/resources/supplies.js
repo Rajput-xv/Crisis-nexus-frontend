@@ -1,26 +1,31 @@
-export const SUPPLIES = [
-  "Water",
-  "Food",
-  "Medical Supplies",
-  "Blankets",
-  "Shelter Materials",
-  "Hygiene Kits",
-  "Clothing",
-  "Tools",
-];
+export const UNITS = {
+  Water: "litres",
+  Food: "meal packs",
+  "Medical Supplies": "kits",
+  Blankets: "blankets",
+  "Shelter Materials": "kits",
+  "Hygiene Kits": "kits",
+  Clothing: "pieces",
+  Tools: "tools",
+};
+export const SUPPLIES = Object.keys(UNITS);
 
-const LOW = 50;
-
-export function supplyLevel({ quantity, status }) {
+export function supplyLevel({ quantity, status, validUntil, centre }) {
+  if (!centre || !(new Date(validUntil) > Date.now()) || quantity == null) return "Unverified";
   if (!quantity || status === "depleted") return "Needed";
-  if (quantity < LOW) return "Low";
-  return status === "in-use" ? "In use" : "In stock";
+  if (status === "in-use") return "In use";
+  return quantity < 50 ? "Low" : "In stock";
 }
 
 export const isShort = (item) => ["Needed", "Low"].includes(supplyLevel(item));
 
-// The stock only lists what someone has given, so items nobody gave are added as zeros.
-export const withNeeds = (stock) =>
-  [...stock, ...SUPPLIES.filter((name) => !stock.some((item) => item.name === name)).map((name) => ({ name, quantity: 0 }))].sort(
-    (a, b) => a.quantity - b.quantity,
-  );
+export function withNeeds(stock) {
+  const missing = SUPPLIES.filter((name) => !stock.some((item) => item.name === name));
+  return [...stock, ...missing.map((name) => ({ name }))]
+    .map((item) => ({
+      ...item,
+      quantity: supplyLevel(item) === "Unverified" ? null : item.quantity,
+      unit: item.unit ?? UNITS[item.name] ?? "items",
+    }))
+    .sort((a, b) => (a.quantity ?? Infinity) - (b.quantity ?? Infinity));
+}

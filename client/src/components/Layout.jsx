@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { useSession } from "../context/session";
 import Dial from "./Dial";
@@ -24,7 +24,9 @@ export const Brand = () => (
       {LOGO_RINGS.flatMap(([radius, count]) =>
         Array.from({ length: count }, (_, i) => {
           const angle = (i / count) * 2 * Math.PI;
-          return <circle key={`${radius}-${i}`} cx={35 + radius * Math.sin(angle)} cy={35 - radius * Math.cos(angle)} r="4.4" />;
+          return (
+            <circle key={`${radius}-${i}`} cx={35 + radius * Math.sin(angle)} cy={35 - radius * Math.cos(angle)} r="4.4" />
+          );
         }),
       )}
     </svg>
@@ -52,6 +54,16 @@ export function Main({ className, children }) {
 
 export default function Layout() {
   const { signedIn, user } = useSession();
+  const [offline, setOffline] = useState(!navigator.onLine);
+  useEffect(() => {
+    const sync = () => setOffline(!navigator.onLine);
+    window.addEventListener("offline", sync);
+    window.addEventListener("online", sync);
+    return () => {
+      window.removeEventListener("offline", sync);
+      window.removeEventListener("online", sync);
+    };
+  }, []);
 
   return (
     <>
@@ -74,6 +86,11 @@ export default function Layout() {
         </div>
       </header>
 
+      {offline && (
+        <p className="problem" role="alert">
+          Offline. Information may be out of date. In India, call <a href="tel:112">112</a> in an emergency.
+        </p>
+      )}
       <Main>
         <Outlet />
       </Main>
@@ -87,6 +104,8 @@ export default function Layout() {
         </p>
         <p>Weather from OpenWeather, hospitals from Google Maps, map © OpenStreetMap contributors.</p>
         <Link to="/about">About Crisis Nexus</Link>
+        <Link to="/privacy">Privacy</Link>
+        <Link to="/terms">Terms</Link>
         <Link to="/admin/dashboard">Team sign-in</Link>
       </footer>
       <ScrollRestoration />

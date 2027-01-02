@@ -1,7 +1,7 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
-import { MapContainer, Marker, Polyline, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { glyphMarkup } from "./Dots";
 import "./map.css";
 
@@ -53,10 +53,10 @@ function Frame({ bounds }) {
   }, [map, key]);
 }
 
-export default function Map({ spots, frame = spots, selected, onSelect, start, me, route }) {
+export default function Map({ spots, frame = spots, selected, onSelect, start, me }) {
   const chosen = spots.find(({ id }) => id === selected);
   let inFrame = [];
-  if (chosen) inFrame = [chosen, route && me];
+  if (chosen) inFrame = [chosen];
   else if (frame.length) inFrame = [...frame, me];
   const bounds = inFrame.filter(Boolean).map(({ lat, lng }) => [lat, lng]);
   const view = bounds.length ? { bounds, boundsOptions: FIT } : { center: [start.lat, start.lng], zoom: 11 };
@@ -65,10 +65,6 @@ export default function Map({ spots, frame = spots, selected, onSelect, start, m
     <MapContainer className="map" ref={nameMap} {...view}>
       <Tiles />
       <Frame bounds={bounds} />
-      {/* Leaflet reads the class name once, so the road needs its own element. */}
-      {route && (
-        <Polyline key={String(route.isGuess)} positions={route.path} className={route.isGuess ? "route guess" : "route"} />
-      )}
       {/* Leaflet lets the keyboard reach a pin but not press it, and the list does the same job. */}
       {me && <Marker position={[me.lat, me.lng]} icon={pin("", "me")} title="You" zIndexOffset={LIFT.me} keyboard={false} />}
       {spots.map(({ id, lat, lng, glyph, name, tone }) => (

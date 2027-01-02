@@ -1,78 +1,73 @@
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { useOutletContext } from "react-router";
 import { Glyph } from "../../components/Dots";
 import { Field, Load, Modal, Problem } from "../../components/ui";
 import { useApi, useSubmit } from "../../utils/api";
 import { timeAgo } from "../../utils/format";
-import { SUPPLIES } from "../resources/supplies";
+import { SUPPLIES, UNITS, supplyLevel } from "../resources/supplies";
 
-const STATUSES = [
-  ["available", "Available"],
-  ["in-use", "In use"],
-  ["depleted", "Used up"],
-];
-
-function Supply({ supply, onSaved, onRemove }) {
+function Record({ supply, gift, remove, onClose, onSaved }) {
   const { request } = useOutletContext();
-  const { id, name, quantity, status, updatedAt } = supply;
-  const { submit, busy, error } = useSubmit(async (form) => {
-    await request(`/api/admin/resources/${id}`, {
-      method: "PUT",
-      body: { quantity: Number(form.quantity), status: form.status },
-    });
-    onSaved(`${name} is saved.`);
-  });
-
-  return (
-    <li>
-      <form onSubmit={submit} aria-label={name}>
-        <Glyph name={SUPPLIES.includes(name) ? name : "box"} />
-        <div>
-          <h2>{name}</h2>
-          <p>Updated {timeAgo(updatedAt)}</p>
-        </div>
-        {/* Somebody may have given more since, so new numbers replace what the fields hold. */}
-        <Fragment key={updatedAt}>
-          <Field label="Quantity" type="number" name="quantity" min="0" defaultValue={quantity} inputMode="numeric" required />
-          <Field label="Status">
-            <select name="status" defaultValue={status}>
-              {STATUSES.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </Fragment>
-        <div className="keys">
-          <button className="key" aria-disabled={busy}>
-            {busy ? "Saving…" : "Save"}
-          </button>
-          <button type="button" className="key plain" onClick={onRemove}>
-            Remove
-          </button>
-        </div>
-        <Problem>{error}</Problem>
-      </form>
-    </li>
-  );
-}
-
-function RemoveSupply({ supply, onSaved, onClose }) {
-  const { request } = useOutletContext();
-  const { submit, busy, error } = useSubmit(async (_, form) => {
-    await request(`/api/admin/resources/${supply.id}`, { method: "DELETE" });
+  const { id, name, quantity, status, centre, updatedAt } = supply;
+  const [declining, setDeclining] = useState(false);
+  const { submit, busy, error } = useSubmit(async (fields, form) => {
+    const body = { ...fields, quantity: Number(fields.quantity), name, updatedAt };
+    if (remove) {
+      await request(`/api/admin/resources/${id}`, { method: "DELETE" });
+    } else if (gift) {
+      await request(`/api/admin/gifts/${gift.id}`, {
+        method: "PUT",
+        body: declining ? { decision: "declined" } : { ...body, decision: "received" },
+      });
+    } else {
+      await request(id ? `/api/admin/resources/${id}` : "/api/admin/resources", { method: id ? "PUT" : "POST", body });
+    }
     form.closest("dialog").close();
-    onSaved(`${supply.name} is removed.`);
+    onSaved();
   });
-
   return (
-    <Modal title={`Remove ${supply.name}?`} onClose={onClose}>
+    <Modal title={`${remove ? "Remove" : gift ? "Delivery" : "Count"} · ${name}`} onClose={onClose}>
       <form onSubmit={submit}>
-        <p>The stock count is deleted. What people gave stays on their record.</p>
+        {remove && <p>Remove this count from the board? Delivery records will remain.</p>}
+        {gift && (
+          <>
+            <p>
+              {gift.donor} offered {gift.quantity} {UNITS[name]}. Confirm only after receiving the full delivery.
+            </p>
+            <label className="check">
+              <input type="checkbox" checked={declining} onChange={(e) => setDeclining(e.target.checked)} /> Decline this offer
+            </label>
+          </>
+        )}
+        {!remove && !declining && (
+          <>
+            <p>
+              Enter the full physical count including new deliveries. This replaces the published count for this item for 24
+              hours.
+            </p>
+            <Field label="Public relief centre and locality" name="centre" maxLength={120} defaultValue={centre} required />
+            <Field
+              label={`Count in ${UNITS[name] ?? "items"}`}
+              name="quantity"
+              type="number"
+              min={gift?.quantity ?? 0}
+              defaultValue={gift ? undefined : quantity}
+              required
+            />
+            {!gift && (
+              <Field label="Status">
+                <select name="status" defaultValue={status}>
+                  <option value="available">Available</option>
+                  <option value="in-use">In use</option>
+                  <option value="depleted">Used up</option>
+                </select>
+              </Field>
+            )}
+          </>
+        )}
         <Problem>{error}</Problem>
-        <button className="key" aria-disabled={busy}>
-          Remove
+        <button className="key" disabled={busy}>
+          {remove ? "Remove" : declining ? "Decline" : gift ? "Confirm delivery and count" : "Verify count"}
         </button>
       </form>
     </Modal>
@@ -80,29 +75,80 @@ function RemoveSupply({ supply, onSaved, onClose }) {
 }
 
 export default function AdminSupplies() {
-  const resources = useApi("/api/resources");
-  const [removing, setRemoving] = useState(null);
-  const { say } = useOutletContext();
-
-  function refresh(news) {
+  const { request, say, canWrite } = useOutletContext();
+  const resources = useApi("/api/admin/resources", request);
+  const [edit, setEdit] = useState(null);
+  const writable = canWrite("resources");
+  function refresh() {
     resources.reload();
-    say(news);
+    say("Inventory updated.");
   }
 
   return (
     <>
       <h1>Supplies</h1>
-      <p className="from">New items appear here when somebody gives them on the Supplies page.</p>
-      <Load from={resources} empty="Nobody has given anything yet.">
-        {(stock) => (
-          <ul className="rows stock">
-            {stock.map((supply) => (
-              <Supply key={supply.id} supply={supply} onSaved={refresh} onRemove={() => setRemoving(supply)} />
-            ))}
-          </ul>
-        )}
+      <Load from={resources}>
+        {({ stock, pending }) => {
+          const rows = [
+            ...stock,
+            ...SUPPLIES.filter((name) => !stock.some((item) => item.name === name)).map((name) => ({ name })),
+          ];
+          return (
+            <>
+              <h2>Pending offers</h2>
+              {!pending.length && <p>No pending offers.</p>}
+              <ul className="rows">
+                {pending.map((gift) => (
+                  <li key={gift.id} className="stock-line">
+                    <span>
+                      {gift.donor} · {gift.item} · {gift.quantity} {UNITS[gift.item]} · {timeAgo(gift.donatedAt)}
+                    </span>
+                    {writable && (
+                      <button
+                        className="key"
+                        onClick={() => setEdit({ gift, supply: rows.find(({ name }) => name === gift.item) })}
+                      >
+                        Review
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <h2>Physical counts</h2>
+              <p>One centre per item. Recount daily. Older or missing counts appear as unverified.</p>
+              <ul className="rows">
+                {rows.map((supply) => (
+                  <li className="stock-line" key={supply.name}>
+                    <div>
+                      <Glyph name={SUPPLIES.includes(supply.name) ? supply.name : "box"} /> <strong>{supply.name}</strong> ·{" "}
+                      {supplyLevel(supply)}
+                      {supply.id && (
+                        <p>
+                          {supply.quantity} {supply.verifiedAt && UNITS[supply.name]} · {supply.centre || "No centre"} ·{" "}
+                          {supply.updatedAt && timeAgo(supply.updatedAt)}
+                        </p>
+                      )}
+                    </div>
+                    {writable && (
+                      <div className="keys">
+                        <button className="key" onClick={() => setEdit({ supply })}>
+                          Count
+                        </button>
+                        {supply.id && (
+                          <button className="key plain" onClick={() => setEdit({ supply, remove: true })}>
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          );
+        }}
       </Load>
-      {removing && <RemoveSupply supply={removing} onClose={() => setRemoving(null)} onSaved={refresh} />}
+      {edit && writable && <Record {...edit} onClose={() => setEdit(null)} onSaved={refresh} />}
     </>
   );
 }

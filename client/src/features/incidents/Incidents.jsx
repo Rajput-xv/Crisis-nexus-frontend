@@ -3,19 +3,47 @@ import { useSearchParams } from "react-router";
 import Map from "../../components/Map";
 import { INCIDENT_TYPES, Load, Masthead, isOpen } from "../../components/ui";
 import { usePlace } from "../../context/place";
-import { useApi } from "../../utils/api";
-import { formatDateTime, plural } from "../../utils/format";
+import { api, useApi, useSubmit } from "../../utils/api";
+import { formatDateTime, formatTime, plural } from "../../utils/format";
 import { byDistance } from "../../utils/geo";
 import IncidentLine from "./IncidentLine";
 
+function Flag({ id }) {
+  const [sent, setSent] = useState(false);
+  const { submit, busy, error } = useSubmit(async () => {
+    await api(`/api/incidents/${id}/flag`, { method: "POST" });
+    setSent(true);
+  });
+  return sent ? (
+    <p role="status">Flagged for team review.</p>
+  ) : (
+    <form onSubmit={submit}>
+      <button className="link" disabled={busy}>
+        Flag inaccurate or sensitive information
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </form>
+  );
+}
+
 export default function Incidents() {
   const { place, status, locate } = usePlace();
-  const incidents = useApi("/api/incidents");
+  const [local, setLocal] = useState(true);
+  const [page, setPage] = useState(1);
   const [params, setParams] = useSearchParams();
   const [type, setType] = useState("");
   const [withClosed, setWithClosed] = useState(false);
   const [newestFirst, setNewestFirst] = useState(false);
   const chosen = params.get("id");
+  const [linked] = useState(chosen);
+  const query = new URLSearchParams({ page });
+  if (local) {
+    query.set("lat", place.lat.toFixed(1));
+    query.set("lng", place.lng.toFixed(1));
+  }
+  if (linked && chosen === linked) query.set("id", linked);
+  const feed = useApi(`/api/incidents?${query}`);
+  const incidents = { ...feed, data: feed.data?.items };
 
   const shown = useMemo(() => {
     const isWanted = (incident) => {
@@ -45,10 +73,36 @@ export default function Incidents() {
 
   return (
     <>
-      <Masthead title="Incidents" readout={{ value: incidents.data?.filter(isOpen).length ?? "-", label: "open now" }} />
+      <Masthead
+        title="Incidents"
+        readout={{ value: incidents.data?.filter(isOpen).length ?? "-", label: "open on this page" }}
+      />
 
       <div className="split">
         <section className="split-list" aria-label="List of incidents">
+          <div>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={local}
+                onChange={(e) => {
+                  setLocal(e.target.checked);
+                  setPage(1);
+                  setParams({});
+                }}
+              />
+              Around {place.name ?? "your location"} only
+            </label>
+            <p>Pins are approximate. Reports may be incomplete.</p>
+            {feed.loadedAt && (
+              <p>
+                Checked at {formatTime(feed.loadedAt)} ·{" "}
+                <button className="link" onClick={feed.reload}>
+                  Refresh
+                </button>
+              </p>
+            )}
+          </div>
           <div className="filters">
             <fieldset className="choices small">
               <legend className="sr">Show</legend>
@@ -72,7 +126,13 @@ export default function Incidents() {
             {status ||
               `${plural(shown.length, "incident")}, ${newestFirst ? "newest" : `closest to ${place.name ?? "you"}`} first.`}{" "}
             {!place.isMine && (
-              <button className="link" onClick={locate}>
+              <button
+                className="link"
+                onClick={() => {
+                  setPage(1);
+                  locate();
+                }}
+              >
                 Use my location
               </button>
             )}
@@ -93,9 +153,10 @@ export default function Incidents() {
                           <div className="incident-more">
                             <p>{incident.description}</p>
                             <p>
-                              {plural(incident.affected, "person", "people")} affected. Happened on{" "}
-                              {formatDateTime(incident.date)}.
+                              {incident.affected != null && `${plural(incident.affected, "person", "people")} affected. `}
+                              Happened on {formatDateTime(incident.date)}.
                             </p>
+                            <Flag id={incident.id} />
                           </div>
                         )}
                       </li>
@@ -103,10 +164,38 @@ export default function Incidents() {
                   })}
                 </ul>
               ) : (
-                <p className="blank">Nothing here. Try another type, or show closed incidents too.</p>
+                <p className="blank">No matching reports on this page. Try another type or expand the area.</p>
               )
             }
           </Load>
+          {chosen && feed.data && !shown.some(({ id }) => id === chosen) && (
+            <p role="status">This report has expired or is unavailable.</p>
+          )}
+          {(page > 1 || feed.data?.hasMore) && (
+            <div className="keys">
+              <button
+                className="key plain"
+                disabled={page === 1}
+                onClick={() => {
+                  setParams({});
+                  setPage(page - 1);
+                }}
+              >
+                Previous
+              </button>
+              Page {page}
+              <button
+                className="key plain"
+                disabled={!feed.data?.hasMore}
+                onClick={() => {
+                  setParams({});
+                  setPage(page + 1);
+                }}
+              >
+                Next
+              </button>
+            </div>
+          )}
         </section>
 
         <div className="split-map">

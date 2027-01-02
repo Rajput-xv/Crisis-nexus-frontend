@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Outlet, ScrollRestoration, useLocation } from "react-router";
+import { Navigate, Outlet, ScrollRestoration, useLocation } from "react-router";
 import Dial from "../../components/Dial";
 import { Brand, Main } from "../../components/Layout";
-import { Field, Problem } from "../../components/ui";
+import { Field, Load, Problem } from "../../components/ui";
 import { EXPIRED, useToken } from "../../context/session";
-import { api, useSubmit } from "../../utils/api";
+import { api, useApi, useSubmit } from "../../utils/api";
 import "./admin.css";
 
 const STATIONS = [
@@ -24,6 +24,7 @@ function SignIn({ expired, onToken }) {
   return (
     <form className="admin-sign-in" onSubmit={submit}>
       <h1>Team sign-in</h1>
+      <p>Team members use their registered email and password. Access is assigned by the super admin.</p>
       <Field label="Username or email" name="username" autoComplete="username" autoCapitalize="none" required />
       <Field label="Password" type="password" name="password" autoComplete="current-password" required />
       <Problem>{error ?? (expired && EXPIRED)}</Problem>
@@ -36,7 +37,10 @@ function SignIn({ expired, onToken }) {
 
 export default function Admin() {
   const { token, expired, save, request } = useToken("adminToken");
-  const { pathname } = useLocation();
+  const profile = useApi(token ? "/api/admin/me" : null, request);
+  const team = profile.data;
+  const stations = STATIONS.filter(({ to }) => to.endsWith("/dashboard") || team?.access[to.split("/").pop()]);
+  const pathname = useLocation().pathname.replace(/\/$/, "").toLowerCase();
   const [news, setNews] = useState({});
   const say = (text) => setNews({ text, at: Date.now() });
   const screen = token ? STATIONS.find(({ to }) => pathname.startsWith(to))?.name : "Sign in";
@@ -48,7 +52,7 @@ export default function Admin() {
         <Brand />
         {token && (
           <>
-            <Dial label="Team" stations={STATIONS} />
+            <Dial label="Team" stations={stations} />
             <button className="key plain" onClick={() => save(null)}>
               Sign out
             </button>
@@ -56,7 +60,19 @@ export default function Admin() {
         )}
       </header>
       <Main className="page">
-        {token ? <Outlet context={{ request, say }} /> : <SignIn expired={expired} onToken={save} />}
+        {token ? (
+          <Load from={profile}>
+            {() =>
+              stations.some(({ to }) => to === pathname) ? (
+                <Outlet context={{ request, say, team, canWrite: (area) => team.access[area] === "write" }} />
+              ) : (
+                <Navigate to="/admin/dashboard" replace />
+              )
+            }
+          </Load>
+        ) : (
+          <SignIn expired={expired} onToken={save} />
+        )}
         {/* A new key makes screen readers repeat the same news. */}
         <p className="sr" role="status">
           <span key={news.at}>{news.text}</span>

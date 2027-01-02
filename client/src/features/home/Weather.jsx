@@ -93,20 +93,30 @@ export default function Weather({ forecast }) {
   return (
     <section className="weather">
       <h2>Weather in {place.name ?? "your location"}</h2>
+      {forecast.loadedAt && (
+        <p>
+          Weather data from {formatTime(forecast.data.now?.time ?? forecast.loadedAt)} ·{" "}
+          <button className="link" onClick={forecast.reload}>
+            Refresh
+          </button>
+        </p>
+      )}
       <Load from={forecast}>
         {({ hourly, daily, alerts }) => (
           <>
-            {alerts?.map(({ event, from, start, end, description }) => (
-              <details key={`${event}-${start}`} className="warning">
-                <summary>
-                  <strong>{event}</strong>
-                  <span>
-                    until {formatHour(end)} {dayName(end)}, from {from}
-                  </span>
-                </summary>
-                <p>{description}</p>
-              </details>
-            ))}
+            {alerts
+              ?.filter(({ end }) => end > Date.now())
+              .map(({ event, from, start, end, description }) => (
+                <details key={`${event}-${start}`} className="warning">
+                  <summary>
+                    <strong>{event}</strong>
+                    <span>
+                      until {formatHour(end)} {dayName(end)}, from {from}
+                    </span>
+                  </summary>
+                  <p>{description}</p>
+                </details>
+              ))}
             {hourly?.length > 0 && <Hours hours={hourly} days={daily} />}
             <ol className="days">
               {daily?.map(({ time, min, max, description, rainChance }) => (

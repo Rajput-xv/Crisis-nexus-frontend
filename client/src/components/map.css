@@ -80,16 +80,6 @@
   }
 }
 
-.route {
-  stroke: var(--ink);
-  stroke-width: 5;
-
-  &.guess {
-    stroke-width: 3;
-    stroke-dasharray: 2 9;
-  }
-}
-
 .aim {
   position: relative;
   isolation: isolate;

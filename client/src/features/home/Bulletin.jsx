@@ -69,6 +69,10 @@ export default function Bulletin({ lines, voice, isReady }) {
     sentences.forEach((sentence) => speechSynthesis.speak(sentence));
   }
 
+  useEffect(() => {
+    if (reading && reading.lines.join(" ") !== lines.join(" ")) stop();
+  }, [lines, reading]);
+
   useEffect(() => () => canSpeak && speechSynthesis.cancel(), []);
 
   useEffect(() => {

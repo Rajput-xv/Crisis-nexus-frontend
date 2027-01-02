@@ -16,17 +16,17 @@ const URGENCY = [
   ["High", "People are in danger"],
 ];
 
-function Preview({ draft: { type, otherType, urgency, address, date }, point }) {
+function Preview({ draft: { type, otherType, urgency, date }, point }) {
   const { place } = usePlace();
   const title = type === "Others" ? otherType : type;
   const ready = title && urgency && point;
 
   return (
     <aside className="lcd preview">
-      <h2>How the bulletin will read it</h2>
+      <h2>Public preview</h2>
       <p>
         {ready
-          ? `${describeIncident(place, { title, urgency, address, date: date || Date.now(), status: "pending", ...point })}.`
+          ? `${describeIncident(place, { title: type === "Others" ? "Incident" : type, urgency, address: "Approximate area", date: date || Date.now(), status: "pending", lat: +point.lat.toFixed(2), lng: +point.lng.toFixed(2) })}.`
           : "Choose what happened, how urgent it is and where."}
       </p>
     </aside>
@@ -127,6 +127,7 @@ function ReportForm({ onSent }) {
                 label="When did it happen?"
                 type="datetime-local"
                 name="date"
+                min={toLocalInput(Date.now() - 6 * 3600_000)}
                 max={toLocalInput()}
                 defaultValue={toLocalInput()}
                 required
@@ -144,12 +145,17 @@ function ReportForm({ onSent }) {
             </div>
           </fieldset>
 
+          <p>
+            Report only the last six hours. Your precise pin and original text go to the review team. An approximate pin, type,
+            urgency and time appear publicly. Leave out names, phone numbers and private details.{" "}
+            <Link to="/privacy">Privacy</Link>
+          </p>
           <Problem>{error}</Problem>
           <button className="key big" aria-disabled={busy}>
             {busy ? "Sending…" : "Send report"}
           </button>
         </form>
-        <Preview draft={{ ...draft, address }} point={point} />
+        <Preview draft={draft} point={point} />
       </div>
     </>
   );
@@ -168,7 +174,7 @@ export default function Report() {
     <Landing>
       <Masthead title="Report received">
         <p>
-          It’s on the map now, marked “Unconfirmed” until our team checks it. If someone is in danger, call{" "}
+          Your approximate pin is marked “Unconfirmed” until review or expiry. If someone is in danger, call{" "}
           <a href="tel:112">112</a>.
         </p>
         <div className="keys">

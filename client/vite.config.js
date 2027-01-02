@@ -19,7 +19,9 @@ const questions = QUESTIONS.map(({ question, answer }) => `<div><h3>${question}<
 const links = (here) =>
   Object.entries(PAGES)
     .filter(([path]) => path !== here)
-    .map(([path, { heading, description }]) => `<p><a href="${path}">${path === "/" ? "Home" : heading}</a>: ${description}</p>`)
+    .map(
+      ([path, { heading, description }]) => `<p><a href="${path}">${path === "/" ? "Home" : heading}</a>: ${description}</p>`,
+    )
     .join("");
 
 // The same elements in the same places as the app draws them, so nothing moves when it takes over.
@@ -27,15 +29,15 @@ function body(path, { heading, text, description, sections }) {
   const top = '<header class="top"><a class="sr" href="/">Crisis Nexus</a></header>';
   const pitch = `<div><h1>${heading}</h1><p>${text.replace("112", '<a href="tel:112">112</a>')}</p></div>`;
   if (sections) {
-    const content = sections.map(({ heading, text, to, label }) =>
-      `<section><h2>${heading}</h2><p>${text}</p><a href="${to}">${label}</a></section>`
-    ).join("");
+    const content = sections
+      .map(({ heading, text, to, label }) => `<section><h2>${heading}</h2><p>${text}</p><a href="${to}">${label}</a></section>`)
+      .join("");
     return `${top}<main><header class="masthead">${pitch}</header><div class="page about">${content}</div></main>`;
   }
   if (path !== "/") {
     return `${top}<main><header class="masthead">${pitch}</header><div class="page"><p>${description}</p>${links(path)}</div></main>`;
   }
-  return `${top}<main><section class="hero">${pitch.replace("<div>", '<div class="pitch">')}
+  return `${top}<main><section class="hero">${pitch.replace("<div>", '<div class="pitch"><a class="key dark quick-call" href="tel:112">Emergency in India · Call 112</a>')}
     <section class="lcd bulletin"><div class="bulletin-clock"></div><p class="bulletin-text">Loading the news around you…</p><button class="key bulletin-key" disabled>Play bulletin</button></section>
     <ul class="presets">${numbers}</ul><div class="disc"></div></section><section class="answers"><h2>Good to know</h2>${questions}</section><div class="page">${links(path)}</div></main>`;
 }
@@ -64,7 +66,9 @@ function pagesAsHtml() {
         (_, name) => `<style>${bundle[name].source}</style>`,
       );
       const fill = (tags, content) =>
-        page.replace("<title>Crisis Nexus</title>", tags.filter(Boolean).join("\n    ")).replace("<!-- page -->", () => content);
+        page
+          .replace("<title>Crisis Nexus</title>", tags.filter(Boolean).join("\n    "))
+          .replace("<!-- page -->", () => content);
 
       const publicPage = ([path, details]) => {
         const code = files.find(({ isDynamicEntry, name }) => isDynamicEntry && name === details.chunk);
@@ -79,10 +83,7 @@ function pagesAsHtml() {
         ];
         return write(`${path.slice(1) || "index"}.html`, fill(tags, body(path, details)));
       };
-      const hidden = fill(
-        ["<title>Crisis Nexus</title>", head(null), ...fonts],
-        '<p class="blank">Loading…</p>',
-      );
+      const hidden = fill(["<title>Crisis Nexus</title>", head(null), ...fonts], '<p class="blank">Loading…</p>');
       const places = Object.keys(PAGES).map((path) => `  <url><loc>${SITE}${path}</loc></url>`);
 
       await Promise.all([
@@ -101,6 +102,6 @@ function pagesAsHtml() {
 
 export default defineConfig({
   plugins: [react(), pagesAsHtml()],
-  envPrefix: "REACT_APP_API_",
+  envPrefix: ["REACT_APP_API_", "VITE_MAPS_EMBED_KEY"],
   server: { port: 3000 },
 });

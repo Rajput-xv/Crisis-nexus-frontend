@@ -10,6 +10,27 @@
   }
 }
 
+.hospital-results {
+  max-width: 52rem;
+  margin-inline: auto;
+  padding-right: var(--gutter);
+}
+
+.map-credit {
+  font:
+    400 1rem/1.5 Roboto,
+    sans-serif;
+  color: #1f1f1f;
+  white-space: nowrap;
+  letter-spacing: normal;
+}
+
+.split-map iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
 .hospitals li {
   border-top: 1.5px solid var(--line);
 

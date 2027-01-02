@@ -41,7 +41,7 @@ function EventForm({ event, onSaved, onClose }) {
             type="number"
             name="capacity"
             defaultValue={event.capacity}
-            min="1"
+            min={Math.max(1, event.registered ?? 0)}
             max="100000"
             inputMode="numeric"
             required
@@ -96,7 +96,7 @@ function DeleteEvent({ event, onSaved, onClose }) {
 }
 
 export default function AdminEvents() {
-  const { request, say } = useOutletContext();
+  const { request, say, team, canWrite } = useOutletContext();
   const events = useApi("/api/admin/events", request);
   const [open, setOpen] = useState(null);
   const Dialog = open?.dialog;
@@ -110,9 +110,11 @@ export default function AdminEvents() {
     <>
       <div className="title-row">
         <h1>Events</h1>
-        <button className="key" onClick={() => setOpen({ dialog: EventForm, event: {} })}>
-          Add event
-        </button>
+        {canWrite("events") && (
+          <button className="key" onClick={() => setOpen({ dialog: EventForm, event: {} })}>
+            Add event
+          </button>
+        )}
       </div>
 
       <h2 className="sr">All events</h2>
@@ -123,26 +125,34 @@ export default function AdminEvents() {
               <EventItem key={event.id} event={event}>
                 <div className="event-seat">
                   {new Date(event.date) < Date.now() && <Lamp status="closed">Past</Lamp>}
-                  <details>
-                    <summary>
+                  {!team.access.users ? (
+                    <p>
                       {formatNumber(event.registered)} of {plural(event.capacity, "seat")} taken
-                    </summary>
-                    <ul className="plain-list">
-                      {event.participants?.map(({ id, username, email }) => (
-                        <li key={id}>
-                          {username} <a href={`mailto:${email}`}>{email}</a>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                  <div className="keys">
-                    <button className="key plain" onClick={() => setOpen({ dialog: EventForm, event })}>
-                      Edit<span className="sr"> {event.title}</span>
-                    </button>
-                    <button className="key plain" onClick={() => setOpen({ dialog: DeleteEvent, event })}>
-                      Delete<span className="sr"> {event.title}</span>
-                    </button>
-                  </div>
+                    </p>
+                  ) : (
+                    <details>
+                      <summary>
+                        {formatNumber(event.registered)} of {plural(event.capacity, "seat")} taken
+                      </summary>
+                      <ul className="plain-list">
+                        {event.participants?.map(({ id, username, email }) => (
+                          <li key={id}>
+                            {username} <a href={`mailto:${email}`}>{email}</a>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                  {canWrite("events") && (
+                    <div className="keys">
+                      <button className="key plain" onClick={() => setOpen({ dialog: EventForm, event })}>
+                        Edit<span className="sr"> {event.title}</span>
+                      </button>
+                      <button className="key plain" onClick={() => setOpen({ dialog: DeleteEvent, event })}>
+                        Delete<span className="sr"> {event.title}</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </EventItem>
             ))}
@@ -150,7 +160,7 @@ export default function AdminEvents() {
         )}
       </Load>
 
-      {open && <Dialog event={open.event} onClose={() => setOpen(null)} onSaved={refresh} />}
+      {canWrite("events") && open && <Dialog event={open.event} onClose={() => setOpen(null)} onSaved={refresh} />}
     </>
   );
 }

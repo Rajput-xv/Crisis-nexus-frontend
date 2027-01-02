@@ -35,8 +35,8 @@ test("the bulletin puts warnings first and ends with the emergency number", () =
   assert.match(lines[1], /^Official warning from IMD: Heavy rain warning, until 6 am tomorrow/);
   assert.equal(lines[2], "It is 24 degrees, haze.");
   assert.match(lines[3], /^Rain is likely from 8 pm today/);
-  assert.equal(lines[4], "1 incident is open.");
-  assert.match(lines[5], /^The closest is flood, Old bridge, 9\.6 kilometres north, unconfirmed, high urgency/);
+  assert.equal(lines[4], "1 open community report in this update. Locations are approximate.");
+  assert.match(lines[5], /^Priority report flood, Old bridge, 9\.6 kilometres north, unconfirmed, high urgency/);
   assert.match(lines.at(-1), /112/);
 });
 
@@ -46,7 +46,10 @@ test("the bulletin still works while the data is loading", () => {
 
 test("the bulletin says what it could not load", () => {
   const lines = composeBulletin({ place: delhi, forecast: { error: "down" }, incidents: { error: "down" } });
-  assert.deepEqual(lines.slice(1, 3), ["The weather can’t be loaded right now.", "Incident reports can’t be loaded right now."]);
+  assert.deepEqual(lines.slice(1, 3), [
+    "The weather can’t be loaded right now.",
+    "Incident reports can’t be loaded right now.",
+  ]);
 });
 
 test("directions and distances", () => {
@@ -66,9 +69,28 @@ test("time ago moves up a unit at a time", () => {
   ]);
 });
 
-test("items nobody gave are listed as needed, emptiest first", () => {
-  const board = withNeeds([{ name: "Water", quantity: 900, status: "available" }]);
-  assert.equal(board.length, 8);
-  assert.equal(board.at(-1).name, "Water");
-  assert.equal(supplyLevel(board[0]), "Needed");
+test("missing and outdated counts stay unknown", () => {
+  const stock = { name: "Water", quantity: 900, status: "available", centre: "Centre A" };
+  assert.equal(withNeeds([]).length, 8);
+  assert.ok(withNeeds([]).every((item) => supplyLevel(item) === "Unverified"));
+  assert.equal(withNeeds([stock])[0].quantity, null);
+  assert.equal(supplyLevel({ ...stock, validUntil: hoursLater(-1) }), "Unverified");
+  assert.equal(supplyLevel({ ...stock, validUntil: hoursLater(1), quantity: 0, status: "depleted" }), "Needed");
+});
+
+test("a failed refresh cannot announce a cached all-clear", () => {
+  const lines = composeBulletin({ place: delhi, incidents: { data: [], error: "offline" } });
+  assert.ok(lines.some((line) => line.includes("can’t be loaded")));
+  assert.doesNotMatch(lines.join(" "), /No incidents|No recent/);
+});
+
+test("urgent confirmed reports outrank minor nearby reports and expired rows drop out", () => {
+  const data = [
+    { ...flood, title: "Fire", expiresAt: hoursLater(-1), distance: 0.1 },
+    { ...flood, title: "Accident", urgency: "Low", distance: 0.2 },
+    { ...flood, status: "active", distance: 2.8 },
+  ];
+  const lines = composeBulletin({ place: delhi, incidents: { data } }).join(" ");
+  assert.match(lines, /Priority report flood/);
+  assert.doesNotMatch(lines, /fire/);
 });

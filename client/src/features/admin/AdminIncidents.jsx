@@ -6,7 +6,7 @@ import { useApi, useSubmit } from "../../utils/api";
 import { formatDateTime, plural } from "../../utils/format";
 
 function Review({ incident, onSaved }) {
-  const { request } = useOutletContext();
+  const { request, canWrite } = useOutletContext();
   const { id, type, title, status, urgency, date, address, lat, lng, description, affected } = incident;
   const [picked, setPicked] = useState(null);
   const choice = picked ?? status;
@@ -29,30 +29,66 @@ function Review({ incident, onSaved }) {
           , {formatDateTime(date)}
         </p>
         <p>{description}</p>
+        {!canWrite("incidents") && incident.publicSummary && <p>Public summary · {incident.publicSummary}</p>}
+        {incident.flagged && <strong role="status">Flagged for review</strong>}
+        {["active", "pending"].includes(status) && incident.expiresAt && (
+          <p>
+            {new Date(incident.expiresAt) <= Date.now() ? "Expired" : "Visible until"} · {formatDateTime(incident.expiresAt)}
+          </p>
+        )}
         <p className="meta">
           <Lamp status={status} />
           <Urgency level={urgency} />
           {plural(affected, "person", "people")} affected
         </p>
       </div>
-      <form className="review-actions" onSubmit={submit}>
-        <select aria-label={`Status of ${title}, ${address}`} value={choice} onChange={(event) => setPicked(event.target.value)}>
-          {Object.entries(STATUS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        {(choice !== status || status === "pending") && (
-          <button className="key" name="status" value={choice === status ? "active" : choice} aria-disabled={busy}>
-            {choice === status ? "Confirm" : "Save"}
-            <span className="sr">
-              {" "}
-              {title}, {address}
-            </span>
-          </button>
-        )}
-      </form>
+      {canWrite("incidents") && (
+        <form className="review-actions" onSubmit={submit}>
+          <details>
+            <summary>Public details</summary>
+            <p>Use a general area and safe summary. Leave out names, phone numbers and precise addresses.</p>
+            <input
+              aria-label="Public area"
+              name="publicArea"
+              maxLength={100}
+              placeholder="Area"
+              defaultValue={incident.publicArea}
+            />
+            <textarea
+              aria-label="Public summary"
+              name="publicSummary"
+              maxLength={500}
+              placeholder="Reviewed summary"
+              defaultValue={incident.publicSummary}
+            />
+          </details>
+          <select
+            aria-label={`Status of ${title}, ${address}`}
+            value={choice}
+            onChange={(event) => setPicked(event.target.value)}
+          >
+            {Object.entries(STATUS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+          {(choice !== status || ["pending", "active"].includes(status) || incident.flagged) && (
+            <button
+              className="key"
+              name="status"
+              value={choice === status && status === "pending" ? "active" : choice}
+              aria-disabled={busy}
+            >
+              {choice !== status ? "Save" : status === "pending" ? "Confirm" : status === "active" ? "Reconfirm" : "Clear flag"}
+              <span className="sr">
+                {" "}
+                {title}, {address}
+              </span>
+            </button>
+          )}
+        </form>
+      )}
       <Problem>{error}</Problem>
     </li>
   );
@@ -88,11 +124,20 @@ export default function AdminIncidents() {
   return (
     <>
       <h1>Incidents</h1>
+      <p>
+        Flagged reports appear first. Set a report to Inactive to remove it from public view. Only confirm information you have
+        checked.
+      </p>
       <fieldset className="choices small">
         <legend className="sr">Show</legend>
         {[["", "All"], ...Object.entries(STATUS)].map(([value, label]) => (
           <label key={label}>
-            <input type="radio" name="status" checked={status === value} onChange={() => setParams(value && { status: value })} />
+            <input
+              type="radio"
+              name="status"
+              checked={status === value}
+              onChange={() => setParams(value && { status: value })}
+            />
             {label}
           </label>
         ))}

@@ -20,7 +20,7 @@ export const QUESTIONS = [
   {
     question: "Who can report an incident?",
     answer:
-      "Anyone, without an account. Say what happened, how urgent it is and where. The report is on the map straight away, marked “Unconfirmed” until our team has checked it.",
+      "Anyone, without an account. Say what happened, how urgent it is and where. The report is on the map straight away, marked “Unconfirmed” until review or expiry.",
   },
   {
     question: "Where does the information come from?",
@@ -37,15 +37,76 @@ export const QUESTIONS = [
 // The public pages. The build writes an HTML file for each, and everything else stays out of search results.
 // `chunk` and `data` are the code and the answer that page needs first, so the browser can fetch them straight away.
 export const PAGES = {
+  "/privacy": {
+    heading: "Privacy policy",
+    title: "Privacy policy · Crisis Nexus",
+    description:
+      "How Crisis Nexus handles location, incident reports, account details and requests to review public information.",
+    text: "This page explains what we collect, who can see it and how to limit sharing.",
+    sections: [
+      {
+        heading: "Incident reports",
+        text: "The review team receives your precise pin, address, description, time and estimated impact. The public sees rounded coordinates, category, urgency, time and status. After review, the team can publish a general area, summary and impact count. Use the flag button on a report to request review or removal.",
+        to: "/incidents",
+        label: "Review a report",
+      },
+      {
+        heading: "Location and external services",
+        text: "With location permission, we use your position to sort reports and show local weather. BigDataCloud receives rounded coordinates for place names. OpenWeather receives a coarse location. OpenStreetMap serves map tiles. Hospital searches send your query and, when available, your location to Google Maps. Browser speech features may use a network voice. You can disable location access in your browser and search by city.",
+        to: "https://policies.google.com/privacy",
+        label: "Google Privacy Policy",
+      },
+      {
+        heading: "Accounts and storage",
+        text: "We store usernames, email addresses, password hashes, event registrations, offers, pledges and points. Authorized team members can review relevant records. Brevo delivers sign-in related email codes. Your browser stores session tokens. Hosting and abuse prevention can process network addresses. Expiry removes reports from public listings. Internal records can remain for moderation and follow-up until removed by the operator.",
+        to: "/terms",
+        label: "Terms of use",
+      },
+    ],
+  },
+  "/terms": {
+    heading: "Terms of use",
+    title: "Terms of use · Crisis Nexus",
+    description:
+      "Rules for community incident reporting, hospital listings, supply offers and voluntary pledges on Crisis Nexus.",
+    text: "Crisis Nexus is a community information service. In an emergency in India, call 112. Submitting a report does not dispatch help.",
+    sections: [
+      {
+        heading: "Check before relying on a report",
+        text: "Coverage is incomplete. Information can be outdated or inaccurate. Follow directions from local authorities. Submit only observations you believe to be true. Leave personal details out of reports. We may hide or remove reports and restrict misuse.",
+        to: "/about",
+        label: "About the project",
+      },
+      {
+        heading: "Hospital listings",
+        text: "Listings and routes come from Google Maps. Check services and opening hours directly. By using Google Maps features you agree to the applicable Google Maps terms and acknowledge the Google Privacy Policy.",
+        to: "https://maps.google.com/help/terms_maps/",
+        label: "Google Maps terms",
+      },
+      {
+        heading: "Google services",
+        text: "The Google Terms of Service and Google Privacy Policy also apply to the Google features used here. The privacy page links to the policy.",
+        to: "https://policies.google.com/terms",
+        label: "Google Terms of Service",
+      },
+      {
+        heading: "Offers and pledges",
+        text: "An offer is an intention to give. Coordinate delivery with the team before travelling. Availability changes and the board only reflects the latest checks. We do not process payments or collect bank details here.",
+        to: "/privacy",
+        label: "Privacy policy",
+      },
+    ],
+  },
   "/about": {
     heading: "About Crisis Nexus",
     text: "Crisis Nexus helps people in India share local incident reports, find hospitals and see what relief teams need.",
     title: "About Crisis Nexus · Community reporting in India",
-    description: "Learn how Crisis Nexus handles community reports, what an unconfirmed report means and how to search for hospitals without sharing your location.",
+    description:
+      "Learn how Crisis Nexus handles community reports, what an unconfirmed report means and how to search for hospitals without sharing your location.",
     sections: [
       {
         heading: "Who sees a report?",
-        text: "Anyone can submit a report without signing in. People browsing the incident map can see the location and description. Leave out private details such as names and phone numbers.",
+        text: "Anyone can report without signing in. The public sees an approximate pin. Reviewers can publish a general area and summary. Leave out private details such as names and phone numbers.",
         to: "/report",
         label: "Report an incident",
       },
@@ -64,16 +125,14 @@ export const PAGES = {
     ],
   },
   "/": {
-    data: "/api/incidents",
     heading: "Hear what’s happening around you",
-    text: "Incident reports from people nearby, official weather warnings and the closest hospitals, in one place.",
+    text: "Community reports, weather warnings and nearby hospitals, in one place.",
     title: "Crisis Nexus: incidents and weather warnings near you",
     description:
-      "Incident reports from people nearby, official weather warnings, the closest hospitals and the emergency numbers for India. Free, and it can read the news to you.",
+      "Incident reports from people nearby, official weather warnings, nearby hospitals and the emergency numbers for India. Free, and it can read the news to you.",
   },
   "/incidents": {
     chunk: "Incidents",
-    data: "/api/incidents",
     heading: "Incidents",
     text: "People on the spot report these. “Unconfirmed” means our team hasn’t checked the report yet.",
     title: "Floods, fires and accidents near you · Crisis Nexus",
@@ -86,16 +145,16 @@ export const PAGES = {
     text: "Use your location or search for a city to see which ones are close.",
     title: "Hospitals near you, with phone numbers · Crisis Nexus",
     description:
-      "Find the closest hospital to you or in any city: address, phone number, distance, directions and drive time. Call before you travel if you can.",
+      "Find nearby hospital listings by city or location, with addresses, available phone numbers and directions. Call before you travel if you can.",
   },
   "/resources": {
     chunk: "Resources",
     data: "/api/resources",
     heading: "Supplies",
-    text: "What relief teams can hand out today, and what is running out. Pick an item to give it.",
+    text: "Counts are verified by the team for 24 hours at the centre shown. Unverified means there is no current count.",
     title: "Relief supplies in stock and needed · Crisis Nexus",
     description:
-      "See how much water, food, medicine, blankets and other relief supplies are in stock and which are running out, and give what is needed or pledge money.",
+      "Check recent counts from relief centres, offer supplies for review or record a pledge without making a payment.",
   },
   "/events": {
     chunk: "Events",

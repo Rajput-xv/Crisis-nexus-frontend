@@ -5,7 +5,7 @@ import { Field, Landing, Load, Masthead, Problem } from "../../components/ui";
 import { EXPIRED, useSession } from "../../context/session";
 import { useApi, useSubmit } from "../../utils/api";
 import { formatMoney, formatNumber, timeAgo } from "../../utils/format";
-import { SUPPLIES, supplyLevel, withNeeds } from "./supplies";
+import { SUPPLIES, UNITS, supplyLevel, withNeeds } from "./supplies";
 import "./resources.css";
 
 const CURRENCIES = ["INR", "USD", "EUR", "GBP"];
@@ -32,7 +32,8 @@ function GiveSupplies({ item, onItem, given, onGiven }) {
   if (given) {
     return (
       <Thanks onAgain={() => onGiven(null)}>
-        Thank you. {formatNumber(given.quantity)} {given.stock.name} added, so there are now {formatNumber(given.stock.quantity)}.
+        Offer recorded for {formatNumber(given.quantity)} {UNITS[given.stock.name]} of {given.stock.name}. Stock changes only
+        after the team confirms delivery.
       </Thanks>
     );
   }
@@ -46,10 +47,18 @@ function GiveSupplies({ item, onItem, given, onGiven }) {
           ))}
         </select>
       </Field>
-      <Field label="How many?" type="number" name="quantity" min="1" max="10000" inputMode="numeric" required />
+      <Field
+        label={`How many ${UNITS[item] ?? "items"}?`}
+        type="number"
+        name="quantity"
+        min="1"
+        max="10000"
+        inputMode="numeric"
+        required
+      />
       <Problem>{error}</Problem>
       <button className="key" aria-disabled={busy}>
-        {busy ? "Saving…" : "Give supplies"}
+        {busy ? "Saving…" : "Offer supplies"}
       </button>
     </form>
   );
@@ -94,7 +103,7 @@ export default function Resources() {
   const { signedIn, expired } = useSession();
   const resources = useApi("/api/resources");
   const [params] = useSearchParams();
-  const [item, setItem] = useState(params.get("item") ?? SUPPLIES[0]);
+  const [item, setItem] = useState(SUPPLIES.includes(params.get("item")) ? params.get("item") : SUPPLIES[0]);
   const [given, setGiven] = useState(null);
   const board = resources.data && withNeeds(resources.data);
   const signIn = { from: `/resources?item=${item}#give`, reason: "Sign in to give supplies or pledge money." };
@@ -114,8 +123,8 @@ export default function Resources() {
       <Masthead
         title="Supplies"
         readout={{
-          value: board ? formatNumber(board.reduce((sum, { quantity }) => sum + quantity, 0)) : "-",
-          label: "items in stock",
+          value: board ? formatNumber(board.filter(({ quantity }) => quantity != null).length) : "-",
+          label: "categories checked in 24 h",
         }}
       />
 
@@ -125,18 +134,18 @@ export default function Resources() {
           <Load from={resources}>
             {() => (
               <ul className="lcd board">
-                {board.map(({ name, quantity, status, updatedAt }) => (
-                  <li key={name} data-level={supplyLevel({ quantity, status })}>
+                {board.map(({ name, quantity, status, updatedAt, centre, unit, validUntil }) => (
+                  <li key={name} data-level={supplyLevel({ quantity, status, centre, validUntil })}>
                     <Glyph name={SUPPLIES.includes(name) ? name : "box"} />
                     <strong>{name}</strong>
                     <p>
-                      <span>{supplyLevel({ quantity, status })}</span>{" "}
-                      {updatedAt ? `Updated ${timeAgo(updatedAt)}` : "None given yet"}
+                      <span>{supplyLevel({ quantity, status, centre, validUntil })}</span>{" "}
+                      {quantity == null ? "No current count" : `${unit} · ${centre} · Checked ${timeAgo(updatedAt)}`}
                     </p>
-                    <Dots text={formatNumber(quantity)} />
+                    <Dots text={quantity == null ? "-" : formatNumber(quantity)} />
                     {SUPPLIES.includes(name) && (
                       <a className="key plain" href="#give" onClick={() => pick(name)}>
-                        Give<span className="sr"> {name}</span>
+                        Offer<span className="sr"> {name}</span>
                       </a>
                     )}
                   </li>
@@ -149,8 +158,8 @@ export default function Resources() {
         <div className="give" id="give">
           <Problem>{expired && EXPIRED}</Problem>
           <section>
-            <h2>Give supplies</h2>
-            <p>What you enter is added to the stock straight away.</p>
+            <h2>Offer supplies</h2>
+            <p>This records an offer. Wait for delivery arrangements with the team. Only a physical count updates stock.</p>
             {signedIn ? (
               <GiveSupplies item={item} onItem={setItem} given={given} onGiven={save} />
             ) : (

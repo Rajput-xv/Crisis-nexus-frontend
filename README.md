@@ -62,7 +62,7 @@ If the domain changes, update `SITE` in `src/pages.js` and the `og:image` addres
 | Service | Used for | Key |
 | --- | --- | --- |
 | OpenStreetMap | map tiles | none |
-| OSRM demo server | road route to a hospital, with a straight line if it fails | none |
+| Google Maps Embed | selected hospital or driving route, optional | browser-restricted Maps Embed key |
 | BigDataCloud | name of the visitor’s own location | none |
 | Browser speech | reading the bulletin | none |
 
@@ -72,4 +72,10 @@ Weather and hospitals come through the API, so their keys never reach the browse
 
 On Vercel the root directory is `client`. Set `REACT_APP_API_URL` to the API address and deploy. `vercel.json` holds the addresses, the caching and the security headers.
 
-Only variables that start with `REACT_APP_API_` reach the browser. Never put a secret in one.
+Set `VITE_MAPS_EMBED_KEY` only for an embedded Google map. Restrict it to Maps Embed API and the site's approved HTTP referrers. Without that key the directory, calling, and external Google Maps directions remain available. Server-side Places and Geocoding credentials belong only on the API. Variables starting with `REACT_APP_API_` or `VITE_MAPS_EMBED_KEY` are public.
+
+## Rollout and team access
+
+Deploy the updated API first, followed immediately by this client. Reopen old tabs and sign in again. Team sign-in is at `/admin/dashboard`. The environment super admin can select People → Assign access or Admin access. Set each area to no access, read only, or read and write. Saving invalidates that person's team sessions. Delegates sign in with their existing registered email and password. Only the super admin can delegate. People exposes contact details and pledge history. Grant it sparingly.
+
+Review the operator, retention and contact policies on `/privacy` and `/terms` before release. The browser checks local incidents every minute while visible. Lack of reports does not establish safety. Unverified stock stays unknown until recounted. The offline banner requires an already loaded page.

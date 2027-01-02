@@ -48,7 +48,7 @@ export default function Dashboard() {
 
       <div className="page">
         <Load from={summary}>
-          {({ itemsGiven, pledges, events, ...score }) => (
+          {({ itemsGiven, pledges, events, offers, ...score }) => (
             <>
               <div className="dash">
                 <Points {...score} />
@@ -68,6 +68,18 @@ export default function Dashboard() {
                 </dl>
               </div>
 
+              {offers?.length > 0 && (
+                <section>
+                  <h2>Recent supply offers</h2>
+                  <ul className="rows">
+                    {offers.map((offer) => (
+                      <li key={offer._id}>
+                        {offer.item} · {formatNumber(offer.quantity)} · {offer.status} {offer.centre}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
               <h2>Your events</h2>
               {events?.length ? (
                 <ul className="rows">

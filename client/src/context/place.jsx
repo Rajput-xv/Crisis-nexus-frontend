@@ -5,10 +5,11 @@ const PlaceContext = createContext();
 
 export const usePlace = () => useContext(PlaceContext);
 
-const findMe = () => new Promise((found, failed) => navigator.geolocation.getCurrentPosition(found, failed, { timeout: 10_000 }));
+const findMe = () =>
+  new Promise((found, failed) => navigator.geolocation.getCurrentPosition(found, failed, { timeout: 10_000 }));
 
 async function nameOf({ lat, lng }) {
-  const query = new URLSearchParams({ latitude: lat, longitude: lng, localityLanguage: "en" });
+  const query = new URLSearchParams({ latitude: lat.toFixed(2), longitude: lng.toFixed(2), localityLanguage: "en" });
   const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?${query}`);
   const { locality, city, principalSubdivision } = await response.json();
   return [...new Set([locality, city || principalSubdivision])].filter(Boolean).join(", ");

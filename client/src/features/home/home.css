@@ -461,6 +461,19 @@
   }
 }
 
+.pitch .quick-call {
+  display: none;
+}
+
+@media (max-width: 56rem) {
+  .pitch .quick-call {
+    display: inline-flex;
+    margin-bottom: 1rem;
+    font-size: 1rem;
+    white-space: normal;
+  }
+}
+
 .answers {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));

@@ -44,8 +44,8 @@ function Site() {
   );
 }
 
-function About() {
-  const { heading, sections } = PAGES["/about"];
+function InfoPage() {
+  const { heading, sections } = PAGES[useLocation().pathname.replace(/\/$/, "").toLowerCase()];
   return (
     <>
       <Masthead title={heading} />
@@ -54,7 +54,7 @@ function About() {
           <section key={to}>
             <h2>{heading}</h2>
             <p>{text}</p>
-            <Link to={to}>{label}</Link>
+            {to.startsWith("https://") ? <a href={to}>{label}</a> : <Link to={to}>{label}</Link>}
           </section>
         ))}
       </div>
@@ -70,7 +70,9 @@ const routes = [
         errorElement: <Broken />,
         children: [
           { index: true, element: <Home /> },
-          { path: "about", element: <About /> },
+          { path: "about", element: <InfoPage /> },
+          { path: "privacy", element: <InfoPage /> },
+          { path: "terms", element: <InfoPage /> },
           { path: "incidents", lazy: page(() => import("./features/incidents/Incidents")) },
           { path: "report", lazy: page(() => import("./features/incidents/Report")) },
           { path: "hospital", element: <Navigate to="/hospitals" replace /> },
